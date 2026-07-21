@@ -1,0 +1,46 @@
+# Native fnOS application compatibility
+
+This repository supports two separate fnOS integration modes.
+
+## Compose with WatchCow
+
+The root `compose.yaml` is the recommended manually managed deployment. It
+supports an operator-selected data directory and exposes WatchCow discovery
+labels. fnOS App Center does not own this deployment's lifecycle.
+
+## Native `.fpk` package
+
+`packaging/fnos/onepanel-v2` follows the official fnOS Docker application
+layout. Its manifest, Docker project resource, desktop entry, lifecycle status
+script and install wizard allow fnOS App Center to own the application.
+
+The package uses fnOS-owned paths instead of hard-coded volume names:
+
+```text
+TRIM_PKGETC/panel.env   -> installation configuration
+TRIM_PKGVAR/1panel     -> persistent data
+TRIM_SERVICE_PORT      -> panel port
+```
+
+It does not use WatchCow labels. The native package currently fixes the port at
+`18080` and the security entrance at `panelEntrance` so the manifest, desktop
+entry and container remain consistent. The installation wizard collects the
+administrator username and password.
+
+Build it with the official
+[`fnpack`](https://developer.fnnas.com/docs/cli/fnpack/) 1.2.3 tool:
+
+```bash
+fnpack build --directory packaging/fnos/onepanel-v2
+```
+
+The generated `onepanel-v2.fpk` is ignored by Git. Confirm that its referenced
+GHCR image tag exists before installation.
+
+The package has passed local `fnpack build`, JSON, shell and Compose-rendering
+checks, but has not yet been installed on a real fnOS device. Treat it as
+experimental until installation, desktop launch, stop/start, restart and data
+retention have been verified on-device.
+
+See the official [Docker application example](https://developer.fnnas.com/docs/examples/docker/)
+and the [Chinese integration notes](FNOS_APP.zh-CN.md).

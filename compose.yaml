@@ -2,7 +2,7 @@ name: 1panel-fnos
 
 services:
   1panel:
-    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env}/1panel-fnos:${IMAGE_TAG:-v2.2.3-r1}
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env}/1panel-fnos:${IMAGE_TAG:-v2.2.3-r2}
     container_name: 1panel-v2
     restart: unless-stopped
 
@@ -15,19 +15,16 @@ services:
 
     environment:
       TZ: ${TZ:-Asia/Shanghai}
-      PANEL_INSTALL_DIR: ${PANEL_INSTALL_DIR:?Set PANEL_INSTALL_DIR in .env}
+      PANEL_DATA_DIR: ${PANEL_DATA_DIR:?Set PANEL_DATA_DIR in .env}
       PANEL_PORT: ${PANEL_PORT:-18080}
       PANEL_ENTRANCE: ${PANEL_ENTRANCE:-panelEntrance}
       PANEL_USERNAME: ${PANEL_USERNAME:-panelAdmin}
-      PANEL_PASSWORD_FILE: /run/secrets/panel_password
+      PANEL_PASSWORD: ${PANEL_PASSWORD:?Set PANEL_PASSWORD in .env}
       PANEL_LANGUAGE: ${PANEL_LANGUAGE:-zh}
       PANEL_EDITION: ${PANEL_EDITION:-cn}
       PANEL_REQUIRE_DOCKER_SOCKET: "true"
       PANEL_AGENT_SOCKET_TIMEOUT: ${PANEL_AGENT_SOCKET_TIMEOUT:-90}
       PANEL_CORE_START_TIMEOUT: ${PANEL_CORE_START_TIMEOUT:-120}
-
-    secrets:
-      - panel_password
 
     volumes:
       - type: bind
@@ -37,8 +34,8 @@ services:
       # The host and container paths must be identical. 1Panel passes these
       # absolute paths to the host Docker daemon when installing applications.
       - type: bind
-        source: ${PANEL_INSTALL_DIR:?Set PANEL_INSTALL_DIR in .env}
-        target: ${PANEL_INSTALL_DIR:?Set PANEL_INSTALL_DIR in .env}
+        source: ${PANEL_DATA_DIR:?Set PANEL_DATA_DIR in .env}
+        target: ${PANEL_DATA_DIR:?Set PANEL_DATA_DIR in .env}
 
     stop_grace_period: 90s
 
@@ -64,7 +61,3 @@ services:
       watchcow.path: "/${PANEL_ENTRANCE:-panelEntrance}"
       watchcow.ui_type: "url"
       watchcow.all_users: "false"
-
-secrets:
-  panel_password:
-    file: ./secrets/panel_password.txt

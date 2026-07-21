@@ -31,7 +31,18 @@ jobs:
             --workdir /mnt \
             --entrypoint sh \
             koalaman/shellcheck-alpine@sha256:5921d946dac740cbeec2fb1c898747b6105e585130cc7f0602eec9a10f7ddb63 \
-            -c 'shellcheck container/*.sh scripts/*.sh'
+            -c 'shellcheck container/*.sh scripts/*.sh packaging/fnos/onepanel-v2/cmd/*'
+
+      - name: Build fnOS application package
+        shell: bash
+        run: |
+          curl -fsSLo /tmp/fnpack \
+            https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64
+          echo '54b97fa7b70968c4d05c79840f5daeff508957d0bb2062fdb0376d00d9615c93  /tmp/fnpack' \
+            | sha256sum --check
+          chmod 0755 /tmp/fnpack
+          /tmp/fnpack build --directory packaging/fnos/onepanel-v2
+          test -s onepanel-v2.fpk
 
       - name: Lint Dockerfile
         run: |

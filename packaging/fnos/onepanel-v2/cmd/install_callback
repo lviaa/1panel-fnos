@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+
+if [ ! -s "${TRIM_PKGETC}/panel.env" ]; then
+    printf '%s\n' "初始化配置缺失。" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+exit 0

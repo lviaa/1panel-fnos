@@ -11,7 +11,7 @@ on:
       revision:
         description: Packaging revision
         required: true
-        default: r1
+        default: r2
         type: string
       publish_latest:
         description: Also update the latest tag

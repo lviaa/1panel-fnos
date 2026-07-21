@@ -4,3 +4,4 @@ Dockerfile text eol=lf
 Makefile text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+packaging/fnos/onepanel-v2/cmd/* text eol=lf

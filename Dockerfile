@@ -62,7 +62,6 @@ ARG SOURCE_URL=https://github.com/lviaa/1panel-fnos
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Asia/Shanghai \
     PANEL_VERSION="${PANEL_VERSION}" \
-    PANEL_INSTALL_DIR=/opt \
     PANEL_PORT=18080 \
     PANEL_ENTRANCE=panelEntrance \
     PANEL_USERNAME=panelAdmin \

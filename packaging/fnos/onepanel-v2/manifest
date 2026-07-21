@@ -1,0 +1,13 @@
+appname=onepanel-v2
+version=2.2.3
+display_name=1Panel V2
+desc=Unofficial 1Panel V2 container package for fnOS.
+source=thirdparty
+platform=all
+maintainer=lviaa
+distributor=lviaa
+desktop_uidir=ui
+desktop_applaunchname=onepanel-v2.main
+service_port=18080
+checkport=true
+ctl_stop=true
