@@ -43,7 +43,6 @@ Compose 目录中只包含两个文件：
 ### 第二步：修改 `.env`
 
 ```dotenv
-GHCR_OWNER=lviaa
 IMAGE_TAG=v2.2.3-r2
 
 PANEL_DATA_DIR=/path/to/docker/data/1panel
@@ -121,11 +120,36 @@ Agent 启动后，1Panel 会自行创建 `1panel-network` bridge 网络，供应
 提前声明为外部依赖会产生启动顺序问题，同时会失去当前已经验证过的宿主机网络
 行为。
 
+### Nginx Proxy Manager 访问宿主机
+
+Linux 上的 Docker Engine 默认不会向容器提供 `host.docker.internal`。应在
+**Nginx Proxy Manager 自己的 Compose 服务**中加入映射，而不是加到 1Panel：
+
+```yaml
+services:
+  nginx-proxy-manager:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+```
+
+在 NPM 的 Compose 目录重建该服务后，反向代理上游可填写
+`http://host.docker.internal:18080`。可用下面的命令检查解析结果：
+
+```bash
+docker exec nginx-proxy-manager getent hosts host.docker.internal
+```
+
+这个配置只是给 Docker 宿主网关提供稳定主机名，不会新增网络路由，也无法访问
+只监听宿主机回环地址的服务。如果 fnOS 的 Docker 版本不支持 `host-gateway`，
+或者防火墙阻止访问解析出的网关，则继续使用已经验证可用的 `1panel-network`
+网关地址，例如 `172.27.0.1`；无需为此修改 Docker Daemon。
+
 ## fnOS 应用识别
 
 `compose.yaml` 已包含 WatchCow 标签。容器启动后，WatchCow 会读取 `.env` 中的
-端口和安全入口，并生成名为 `1Panel 2` 的 fnOS 应用入口，不需要额外的占位
-容器或应用封装。
+端口和安全入口，并从
+`http://127.0.0.1:<PANEL_PORT>/public/favicon.png` 获取 1Panel 图标，生成名为
+`1Panel 2` 的 fnOS 应用入口，不需要额外的占位容器或应用封装。
 
 WatchCow 属于容器发现方式，不等同于飞牛官方应用包。仓库同时提供实验性的
 `packaging/fnos/onepanel-v2` 原生包源码，使用官方 `docker-project` 资源、桌面

@@ -45,7 +45,6 @@ The Compose directory contains only:
 ### 2. Edit `.env`
 
 ```dotenv
-GHCR_OWNER=lviaa
 IMAGE_TAG=v2.2.3-r2
 
 PANEL_DATA_DIR=/path/to/docker/data/1panel
@@ -120,11 +119,37 @@ name or address conflict. Declaring `1panel-network` as an external dependency
 of the management container would create a bootstrap dependency and is not
 supported by this project.
 
+### Nginx Proxy Manager access to the host
+
+Docker Engine on Linux does not add `host.docker.internal` to containers by
+default. Add this mapping to the **Nginx Proxy Manager service**, not to the
+1Panel service:
+
+```yaml
+services:
+  nginx-proxy-manager:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+```
+
+Recreate that service from its own Compose directory, then configure the proxy
+upstream as `http://host.docker.internal:18080`. Verify name resolution with:
+
+```bash
+docker exec nginx-proxy-manager getent hosts host.docker.internal
+```
+
+This is only a stable hostname for a Docker host gateway; it does not create a
+new route or expose a loopback-only service. If the fnOS Docker version does not
+support `host-gateway`, or its firewall blocks the resolved gateway, keep using
+the working `1panel-network` gateway address such as `172.27.0.1`.
+
 ## fnOS and WatchCow
 
 The Compose labels register the running container as `1Panel 2`. WatchCow reads
-the configured service port and security entrance from `.env`. No extra fnOS
-application wrapper or placeholder container is required.
+the configured service port and security entrance from `.env`, and fetches the
+1Panel favicon from `http://127.0.0.1:<PANEL_PORT>/public/favicon.png`. No extra
+fnOS application wrapper or placeholder container is required.
 
 WatchCow discovery is distinct from an official fnOS application package. The
 repository also contains an experimental `packaging/fnos/onepanel-v2` package

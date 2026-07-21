@@ -16,8 +16,12 @@ grep -q 'sha256sum --check' Dockerfile
 grep -q 'HEALTHCHECK' Dockerfile
 grep -q 'org.opencontainers.image.source' Dockerfile
 grep -q 'watchcow.enable: "true"' compose.yaml
+grep -Fq 'watchcow.icon: "http://127.0.0.1:${PANEL_PORT:-18080}/public/favicon.png"' compose.yaml
+grep -Fq 'env_file: ${PANEL_ENV_FILE:-.env}' compose.yaml
 grep -q '/var/run/docker.sock' compose.yaml
 grep -q 'PANEL_DATA_DIR' compose.yaml
+grep -Fq 'host.docker.internal:host-gateway' README.md
+grep -Fq 'host.docker.internal:host-gateway' README.zh-CN.md
 if grep -q 'panel_password.txt' compose.yaml; then
     printf 'compose.yaml still references the removed password secret\n' >&2
     exit 1
@@ -32,7 +36,7 @@ grep -Fq "${dollar}{TRIM_PKGVAR}/1panel" \
     packaging/fnos/onepanel-v2/app/docker/docker-compose.yaml
 
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-    GHCR_OWNER=validation \
+    PANEL_ENV_FILE=.env.example \
     PANEL_DATA_DIR=/tmp/1panel-validation/1panel \
     docker compose --env-file .env.example config --quiet
 
