@@ -38,9 +38,9 @@ if grep -Eq '^[[:space:]]+(ipc|uts): host$' compose.yaml; then
     printf 'compose.yaml still shares an unnecessary host namespace\n' >&2
     exit 1
 fi
-grep -qx 'PANEL_ENTRANCE=panelv2' .env.example
-grep -qx 'PANEL_USERNAME=panel' .env.example
-grep -qx 'PANEL_PASSWORD=panel_admin' .env.example
+grep -Eq '^PANEL_ENTRANCE=panelv2[[:space:]]*$' .env.example
+grep -Eq '^PANEL_USERNAME=panel[[:space:]]*$' .env.example
+grep -Eq '^PANEL_PASSWORD=panel_admin[[:space:]]*$' .env.example
 grep -Fq 'PANEL_ENTRANCE=panelv2' Dockerfile
 grep -Fq 'PANEL_USERNAME=panel' Dockerfile
 grep -Fq 'host.docker.internal:host-gateway' README.md
