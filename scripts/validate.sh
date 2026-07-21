@@ -43,8 +43,12 @@ grep -Eq '^PANEL_USERNAME=panel[[:space:]]*$' .env.example
 grep -Eq '^PANEL_PASSWORD=panel_admin[[:space:]]*$' .env.example
 grep -Fq 'PANEL_ENTRANCE=panelv2' Dockerfile
 grep -Fq 'PANEL_USERNAME=panel' Dockerfile
-grep -Fq 'host.docker.internal:host-gateway' README.md
-grep -Fq 'host.docker.internal:host-gateway' README.zh-CN.md
+grep -Fq '## Integrate with fnOS through WatchCow' README.md
+grep -Fq '## 使用 WatchCow 集成为 fnOS 应用' README.zh-CN.md
+grep -Fq '## Install as a native fnOS application' README.md
+grep -Fq '## 安装为 fnOS 原生应用' README.zh-CN.md
+grep -Fq '## Upgrade and uninstall' README.md
+grep -Fq '## 升级与卸载' README.zh-CN.md
 if grep -q 'panel_password.txt' compose.yaml; then
     printf 'compose.yaml still references the removed password secret\n' >&2
     exit 1
