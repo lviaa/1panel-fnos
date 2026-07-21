@@ -1,0 +1,8 @@
+# Docker Desktop runs containers in a Linux VM. Bridge networking plus an
+# explicit loopback publish makes the panel reachable from Windows.
+# fnOS production deployments should use compose.yaml without this override.
+services:
+  1panel:
+    network_mode: !reset null
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-18080}:${PANEL_PORT:-18080}"

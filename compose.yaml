@@ -4,7 +4,6 @@ services:
   1panel:
     image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env}/1panel-fnos:${IMAGE_TAG:-v2.2.3-r1}
     container_name: 1panel-v2
-    hostname: ${PANEL_HOSTNAME:-fnos}
     restart: unless-stopped
 
     # 1Panel manages the host Docker daemon and inspects host processes/network.

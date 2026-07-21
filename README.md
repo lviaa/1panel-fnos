@@ -78,6 +78,20 @@ http://FNOS_IP:18080/panelEntrance
 WatchCow should generate an fnOS application named `1Panel 2` from the labels in
 `compose.yaml`. The service port and security entrance are taken from `.env`.
 
+### Local validation on Docker Desktop
+
+Docker Desktop runs containers in a Linux VM, so use the local override to
+publish the panel port back to Windows:
+
+```bash
+docker compose -f compose.yaml -f compose.local.yaml pull
+docker compose -f compose.yaml -f compose.local.yaml up -d
+```
+
+Open `http://127.0.0.1:18080/panelEntrance`, adjusting the port and entrance to
+match `.env`. Do not use `compose.local.yaml` on fnOS; the production deployment
+must retain host networking so 1Panel can manage host services correctly.
+
 Useful diagnostics:
 
 ```bash
