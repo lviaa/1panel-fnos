@@ -1,0 +1,48 @@
+name: onepanel-v2
+
+services:
+  1panel:
+    image: ghcr.io/lviaa/1panel-fnos:v2.2.3-r2
+    container_name: onepanel-v2
+    restart: unless-stopped
+
+    privileged: true
+    network_mode: host
+    pid: host
+    ipc: host
+    uts: host
+
+    env_file:
+      - ${TRIM_PKGETC}/panel.env
+
+    environment:
+      PANEL_DATA_DIR: ${TRIM_PKGVAR}/1panel
+      PANEL_PORT: ${TRIM_SERVICE_PORT}
+      PANEL_ENTRANCE: panelEntrance
+      PANEL_LANGUAGE: zh
+      PANEL_EDITION: cn
+      PANEL_REQUIRE_DOCKER_SOCKET: "true"
+      PANEL_AGENT_SOCKET_TIMEOUT: "90"
+      PANEL_CORE_START_TIMEOUT: "120"
+
+    volumes:
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - type: bind
+        source: ${TRIM_PKGVAR}/1panel
+        target: ${TRIM_PKGVAR}/1panel
+
+    stop_grace_period: 90s
+
+    ulimits:
+      nofile:
+        soft: 1048576
+        hard: 1048576
+      nproc: 1048576
+
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"

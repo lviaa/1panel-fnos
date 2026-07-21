@@ -1,21 +1,23 @@
 # Architecture
 
-## Runtime seam
+## Runtime module
 
-The entrypoint is the runtime module. Its interface is intentionally small:
+The entrypoint is a deep runtime module with a deliberately small deployment
+interface:
 
-- a pinned 1Panel release embedded in the image;
-- panel initialization environment variables;
-- one persistent absolute-path bind mount;
-- the host Docker socket;
-- Docker lifecycle signals and health checks.
+- one immutable image tag;
+- one `.env` file;
+- one persistent `PANEL_DATA_DIR` bind;
+- the host Docker Socket;
+- Docker lifecycle and health semantics.
 
-Behind that interface, the module handles configuration validation, Docker
-Secret loading, `1pctl` rendering, release file installation, first-run
-detection, process ordering, readiness, password masking and graceful shutdown.
+Behind this interface, the implementation derives the official 1Panel base
+directory, validates configuration, renders `1pctl`, initializes the first-run
+database, installs release files, orders Core and Agent startup, waits for
+readiness, masks the rendered password and handles graceful shutdown.
 
 ```text
-fnOS / WatchCow
+fnOS / WatchCow or native .fpk entry
        |
        | host port + security entrance
        v
@@ -29,47 +31,77 @@ fnOS / WatchCow
                                 1Panel-managed workloads
 ```
 
-## Important invariants
+## Path interface and invariant
 
-### Path identity
-
-If `PANEL_INSTALL_DIR=/vol1/docker/1panel-data`, Compose must bind:
+The deployment exposes one path:
 
 ```text
-/vol1/docker/1panel-data:/vol1/docker/1panel-data
+PANEL_DATA_DIR=/vol1/1000/docker/data/1panel
 ```
 
-The host daemon interprets bind source paths in the host namespace. Mapping that
-directory to a different container path would make 1Panel generate paths that do
-not exist from the daemon's point of view.
-
-### Process order
-
-`1panel-core` starts first. During initialization it creates the local node
-metadata used by the Agent and opens the panel port. The entrypoint then starts
-`1panel-agent` and waits for `/etc/1panel/agent.sock`. If either process exits,
-the other is terminated and the container exits so Docker's restart policy can
-restore the complete pair.
-
-### Persistent versus immutable state
-
-Persistent state lives under:
+The runtime derives:
 
 ```text
-${PANEL_INSTALL_DIR}/1panel
+PANEL_INSTALL_DIR=/vol1/1000/docker/data
 ```
 
-Release binaries, Docker CLI, the supervisor and rendered `1pctl` live in the
-container filesystem. They are reconstructed from the image whenever the
-container is recreated.
+This matches the upstream layout, where persistent data lives at
+`<install-dir>/1panel`, without requiring the operator to configure both
+values. `PANEL_DATA_DIR` must therefore end with `/1panel`.
 
-### Upgrade ownership
+Compose binds `PANEL_DATA_DIR` to the identical absolute path in the container.
+The host daemon interprets application bind sources in the host namespace; a
+different container target would make 1Panel generate paths the daemon cannot
+resolve.
 
-The container image owns binary versions. The persistent directory owns user
-data. Therefore upgrades happen at the image seam:
+The legacy `PANEL_INSTALL_DIR` input remains available for direct `docker run`
+users. When it is the only path supplied, the runtime derives
+`PANEL_DATA_DIR=<install-dir>/1panel`.
+
+## Network ownership
+
+The management container uses the host network. 1Panel Agent independently
+creates the bridge network named `1panel-network` after startup and uses it for
+managed applications. The management container must not declare that network
+as an external startup dependency.
 
 ```text
-new immutable image + existing persistent directory -> recreated container
+1Panel management container -> host network
+1Panel-managed applications -> 1panel-network bridge
+```
+
+These networks coexist and have different owners and purposes.
+
+## fnOS integration boundary
+
+The root Compose deployment is operator-owned and uses WatchCow labels for
+discovery. The optional `packaging/fnos/onepanel-v2` adapter is fnOS-owned: its
+manifest, Docker project resource and desktop entry let App Center manage the
+same runtime image through the official `.fpk` model.
+
+The two adapters intentionally do not share deployment state. Manual Compose
+uses the operator-selected `PANEL_DATA_DIR`; the native package uses
+`TRIM_PKGVAR/1panel`. This prevents the package from depending on a particular
+volume number or user directory while preserving custom paths for manual
+deployments.
+
+## Process order
+
+`1panel-core` starts first, initializes local node metadata and opens the panel
+port. The entrypoint then starts `1panel-agent` and waits for
+`/etc/1panel/agent.sock`. If either process exits, the other is terminated and
+the container exits so Docker's restart policy restores the complete pair.
+
+## Persistent and immutable state
+
+Persistent state lives entirely under `PANEL_DATA_DIR`. Release binaries,
+Docker CLI, the supervisor and rendered `1pctl` live in the immutable container
+filesystem and are reconstructed whenever the container is recreated.
+
+Upgrades therefore happen at the image seam:
+
+```text
+new immutable image + existing PANEL_DATA_DIR -> recreated container
 ```
 
 The panel's host-oriented self-updater is outside this model.
@@ -78,13 +110,13 @@ The panel's host-oriented self-updater is outside this model.
 
 The Dockerfile downloads the release archive and `checksums.txt` from the same
 official version directory. The build fails unless the archive hash matches.
-The GHCR workflow then produces an SBOM and provenance attestation for the
-multi-architecture output manifest.
+The GHCR workflow produces an SBOM and provenance attestation for the
+multi-architecture manifest.
 
 ## Deliberate non-goals
 
 - running a nested Docker daemon;
-- hiding the fnOS Docker daemon behind a proxy with reduced capabilities;
+- joining the management container to `1panel-network`;
 - emulating a complete host init system inside the image;
-- automatic modification of fnOS system directories;
-- silent automatic upgrades to new upstream versions.
+- automatically mounting the complete fnOS root filesystem;
+- silently upgrading to new upstream versions.

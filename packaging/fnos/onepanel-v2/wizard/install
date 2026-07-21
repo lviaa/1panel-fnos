@@ -1,0 +1,42 @@
+[
+  {
+    "stepTitle": "初始化 1Panel",
+    "items": [
+      {
+        "type": "text",
+        "field": "wizard_panel_username",
+        "label": "管理员用户名",
+        "initValue": "panelAdmin",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入管理员用户名"
+          },
+          {
+            "pattern": "^[A-Za-z0-9_]{3,30}$",
+            "message": "仅支持 3-30 位字母、数字或下划线"
+          }
+        ]
+      },
+      {
+        "type": "password",
+        "field": "wizard_panel_password",
+        "label": "管理员密码",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入管理员密码"
+          },
+          {
+            "pattern": "^[A-Za-z0-9_!@#$%*,.?]{8,30}$",
+            "message": "请输入 8-30 位支持的字符"
+          }
+        ]
+      },
+      {
+        "type": "tips",
+        "helpText": "安装后从桌面打开 1Panel；固定端口为 18080，安全入口为 panelEntrance。"
+      }
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+#!/bin/bash
+set -u
+
+container_name="onepanel-v2"
+
+case "${1:-}" in
+    start|stop)
+        # fnOS owns the declared Docker project lifecycle.
+        exit 0
+        ;;
+    status)
+        if docker inspect \
+            --format '{{.State.Status}}' \
+            "${container_name}" 2>/dev/null | grep -qx running; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    *)
+        exit 1
+        ;;
+esac

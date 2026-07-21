@@ -1,8 +1,9 @@
 PANEL_VERSION ?= v2.2.3
 IMAGE ?= 1panel-fnos:$(PANEL_VERSION)-dev
 PLATFORM ?= linux/amd64
+FNPACK ?= fnpack
 
-.PHONY: validate build smoke upstream-version
+.PHONY: validate build smoke fnos-package upstream-version
 
 validate:
 	bash ./scripts/validate.sh
@@ -19,6 +20,9 @@ build:
 
 smoke:
 	bash ./scripts/smoke-test.sh $(IMAGE)
+
+fnos-package: validate
+	$(FNPACK) build --directory packaging/fnos/onepanel-v2
 
 upstream-version:
 	bash ./scripts/latest-version.sh

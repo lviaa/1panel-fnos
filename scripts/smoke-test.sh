@@ -4,7 +4,9 @@ set -Eeuo pipefail
 image="${1:-1panel-fnos:v2.2.3-dev}"
 panel_port="${SMOKE_PORT:-19080}"
 container_name="1panel-fnos-smoke-${RANDOM}"
-data_dir="$(mktemp -d /tmp/1panel-fnos-smoke.XXXXXX)"
+data_root="$(mktemp -d /tmp/1panel-fnos-smoke.XXXXXX)"
+data_dir="${data_root}/1panel"
+mkdir -p "${data_dir}"
 
 cleanup() {
     docker rm --force "${container_name}" >/dev/null 2>&1 || true
@@ -13,6 +15,7 @@ cleanup() {
         "${image}" -c 'rm -rf /cleanup/* /cleanup/.[!.]* /cleanup/..?*' \
         >/dev/null 2>&1 || true
     rmdir "${data_dir}" >/dev/null 2>&1 || true
+    rmdir "${data_root}" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -46,7 +49,7 @@ docker run --detach \
     --network host \
     --pid host \
     --ulimit nofile=1048576:1048576 \
-    --env PANEL_INSTALL_DIR="${data_dir}" \
+    --env PANEL_DATA_DIR="${data_dir}" \
     --env PANEL_PORT="${panel_port}" \
     --env PANEL_ENTRANCE=ciEntrance \
     --env PANEL_USERNAME=ciAdmin \
@@ -57,7 +60,7 @@ docker run --detach \
 
 wait_until_healthy
 first_version="$(docker exec "${container_name}" 1panel version)"
-docker exec "${container_name}" test -s "${data_dir}/1panel/db/core.db"
+docker exec "${container_name}" test -s "${data_dir}/db/core.db"
 docker exec "${container_name}" curl --fail --silent --show-error --max-time 10 \
     "http://127.0.0.1:${panel_port}/ciEntrance/" >/dev/null
 

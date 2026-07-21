@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+
+umask 077
+
+fail() {
+    printf '%s\n' "$1" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+}
+
+printf '%s' "${wizard_panel_username:-}" | grep -Eq '^[A-Za-z0-9_]{3,30}$' \
+    || fail "管理员用户名格式无效。"
+printf '%s' "${wizard_panel_password:-}" | grep -Eq '^[A-Za-z0-9_!@#$%*,.?]{8,30}$' \
+    || fail "管理员密码格式无效。"
+
+install -d -m 0700 "${TRIM_PKGETC}" "${TRIM_PKGVAR}/1panel"
+
+cat > "${TRIM_PKGETC}/panel.env" <<EOF
+PANEL_USERNAME='${wizard_panel_username}'
+PANEL_PASSWORD='${wizard_panel_password}'
+TZ='Asia/Shanghai'
+EOF
+
+chmod 0600 "${TRIM_PKGETC}/panel.env"
+exit 0

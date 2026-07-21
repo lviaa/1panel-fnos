@@ -1,4 +1,4 @@
 .env
-secrets/*.txt
 *.log
 .buildx-cache/
+*.fpk

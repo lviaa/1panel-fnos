@@ -43,7 +43,31 @@ validate_simple_name() {
         || fatal "${label} must contain 3-30 letters, numbers, or underscores"
 }
 
+resolve_data_paths() {
+    local derived_install_dir
+
+    if [[ -n "${PANEL_DATA_DIR:-}" ]]; then
+        PANEL_DATA_DIR="${PANEL_DATA_DIR%/}"
+        [[ "${PANEL_DATA_DIR}" == */1panel ]] \
+            || fatal "PANEL_DATA_DIR must end with /1panel"
+        derived_install_dir="${PANEL_DATA_DIR%/1panel}"
+        if [[ -n "${PANEL_INSTALL_DIR:-}" && "${PANEL_INSTALL_DIR%/}" != "${derived_install_dir}" ]]; then
+            fatal "PANEL_INSTALL_DIR must be the parent of PANEL_DATA_DIR"
+        fi
+        PANEL_INSTALL_DIR="${derived_install_dir}"
+    else
+        PANEL_INSTALL_DIR="${PANEL_INSTALL_DIR:-/opt}"
+        PANEL_INSTALL_DIR="${PANEL_INSTALL_DIR%/}"
+        PANEL_DATA_DIR="${PANEL_INSTALL_DIR}/1panel"
+    fi
+
+    export PANEL_DATA_DIR PANEL_INSTALL_DIR
+}
+
 validate_configuration() {
+    [[ "${PANEL_DATA_DIR}" == /* ]] || fatal "PANEL_DATA_DIR must be an absolute path"
+    printf '%s' "${PANEL_DATA_DIR}" | grep -Eq '^/[A-Za-z0-9._/-]+$' \
+        || fatal "PANEL_DATA_DIR contains unsupported characters"
     [[ "${PANEL_INSTALL_DIR}" == /* ]] || fatal "PANEL_INSTALL_DIR must be an absolute path"
     printf '%s' "${PANEL_INSTALL_DIR}" | grep -Eq '^/[A-Za-z0-9._/-]+$' \
         || fatal "PANEL_INSTALL_DIR contains unsupported characters"
@@ -88,7 +112,7 @@ replace_assignment() {
 }
 
 install_runtime_files() {
-    local database_path="${PANEL_INSTALL_DIR}/1panel/db/core.db"
+    local database_path="${PANEL_DATA_DIR}/db/core.db"
     local panel_password
     local first_boot=true
 
@@ -106,10 +130,10 @@ install_runtime_files() {
 
     install -d -m 0755 \
         "${PANEL_INSTALL_DIR}" \
-        "${PANEL_INSTALL_DIR}/1panel" \
-        "${PANEL_INSTALL_DIR}/1panel/geo" \
-        "${PANEL_INSTALL_DIR}/1panel/resource" \
-        "${PANEL_INSTALL_DIR}/1panel/tmp" \
+        "${PANEL_DATA_DIR}" \
+        "${PANEL_DATA_DIR}/geo" \
+        "${PANEL_DATA_DIR}/resource" \
+        "${PANEL_DATA_DIR}/tmp" \
         /etc/1panel \
         /usr/local/bin \
         /usr/local/bin/lang \
@@ -136,18 +160,18 @@ install_runtime_files() {
         replace_assignment /usr/local/bin/1pctl CHANGE_USER_INFO use_existing
     fi
 
-    install -m 0644 "${dist_dir}/GeoIP.mmdb" "${PANEL_INSTALL_DIR}/1panel/geo/GeoIP.mmdb"
+    install -m 0644 "${dist_dir}/GeoIP.mmdb" "${PANEL_DATA_DIR}/geo/GeoIP.mmdb"
     cp -a "${dist_dir}/lang/." /usr/local/bin/lang/
-    rm -rf "${PANEL_INSTALL_DIR}/1panel/resource/initscript"
-    cp -a "${dist_dir}/initscript" "${PANEL_INSTALL_DIR}/1panel/resource/initscript"
+    rm -rf "${PANEL_DATA_DIR}/resource/initscript"
+    cp -a "${dist_dir}/initscript" "${PANEL_DATA_DIR}/resource/initscript"
 
-    if [[ ! -s "${PANEL_INSTALL_DIR}/1panel/tmp/.secret" ]]; then
+    if [[ ! -s "${PANEL_DATA_DIR}/tmp/.secret" ]]; then
         od -An -N32 -tx1 /dev/urandom | tr -d ' \n' \
-            > "${PANEL_INSTALL_DIR}/1panel/tmp/.secret"
-        chmod 0600 "${PANEL_INSTALL_DIR}/1panel/tmp/.secret"
+            > "${PANEL_DATA_DIR}/tmp/.secret"
+        chmod 0600 "${PANEL_DATA_DIR}/tmp/.secret"
     fi
 
-    printf '%s\n' "${PANEL_VERSION}" > "${PANEL_INSTALL_DIR}/1panel/.container-image-version"
+    printf '%s\n' "${PANEL_VERSION}" > "${PANEL_DATA_DIR}/.container-image-version"
 }
 
 wait_for_agent_socket() {
@@ -219,6 +243,7 @@ serve() {
     trap stop_processes EXIT
     trap 'exit 143' TERM INT QUIT
 
+    resolve_data_paths
     validate_configuration
     install_runtime_files
 
@@ -253,6 +278,7 @@ case "${1:-serve}" in
         ;;
     check-config)
         PANEL_REQUIRE_DOCKER_SOCKET=false
+        resolve_data_paths
         validate_configuration
         log "Configuration is valid"
         ;;
