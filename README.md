@@ -2,9 +2,11 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-Unofficial, reproducible container packaging for 1Panel V2 on fnOS. The image
-runs the official 1Panel Core and Agent binaries while managing the existing
-fnOS Docker daemon through `/var/run/docker.sock`.
+Unofficial 1Panel V2 container packaging for fnOS. The primary deployment is a
+small Docker Compose project. It can optionally be exposed as an fnOS app by
+WatchCow, or packaged as an experimental native `.fpk` managed by App Center.
+The image runs the official 1Panel Core and Agent and manages the host's
+existing Docker service through `/var/run/docker.sock`.
 
 ## What this project provides
 
@@ -12,7 +14,7 @@ fnOS Docker daemon through `/var/run/docker.sock`.
 - public `amd64` and `arm64` images on GHCR;
 - a two-file Compose deployment: `compose.yaml` and `.env`;
 - one persistent data-directory mount;
-- WatchCow discovery and an experimental native fnOS `.fpk` adapter;
+- optional WatchCow discovery and an experimental native fnOS `.fpk` package;
 - health checks, first-boot initialization and restart-safe persistence.
 
 > This is not an official 1Panel distribution. The container is privileged and
@@ -103,7 +105,7 @@ Open:
 http://FNOS_IP:18080/panelv2
 ```
 
-## Network model
+### Network model
 
 The management container uses `network_mode: host`. It does not join or create
 the bridge network named `1panel-network`.
@@ -114,58 +116,45 @@ name or address conflict. Declaring `1panel-network` as an external dependency
 of the management container would create a bootstrap dependency and is not
 supported by this project.
 
-### Nginx Proxy Manager access to the host
-
-Docker Engine on Linux does not add `host.docker.internal` to containers by
-default. Add this mapping to the **Nginx Proxy Manager service**, not to the
-1Panel service:
-
-```yaml
-services:
-  nginx-proxy-manager:
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-```
-
-Recreate that service from its own Compose directory, then configure the proxy
-upstream as `http://host.docker.internal:18080`. Verify name resolution with:
-
-```bash
-docker exec nginx-proxy-manager getent hosts host.docker.internal
-```
-
-This is only a stable hostname for a Docker host gateway; it does not create a
-new route or expose a loopback-only service. If the fnOS Docker version does not
-support `host-gateway`, or its firewall blocks the resolved gateway, keep using
-the working `1panel-network` gateway address such as `172.27.0.1`.
-
-## fnOS and WatchCow
+## Integrate with fnOS through WatchCow
 
 The Compose labels register the running container as `1Panel 2`. WatchCow reads
 the configured service port and security entrance from `.env`, and fetches the
 1Panel favicon from `http://127.0.0.1:<PANEL_PORT>/public/favicon.png`. No extra
 fnOS application wrapper or placeholder container is required.
 
-WatchCow discovery is distinct from an official fnOS application package. The
-repository also contains an experimental `packaging/fnos/onepanel-v2` package
-source with an official Docker project resource, desktop entry and lifecycle
-status integration. Do not deploy both modes at the same time.
+WatchCow only discovers the existing container and creates an application
+entry. It does not own installation, upgrades or removal, and it is not a
+native fnOS application package.
 
-The native package stores data under fnOS-managed `TRIM_PKGVAR`, not the manual
-Compose data path. See [Native fnOS application compatibility](docs/FNOS_APP.md)
-for its trade-offs and build instructions.
+## Install as a native fnOS application
 
-## Useful commands
+`packaging/fnos/onepanel-v2` contains an experimental `.fpk` source tree based
+on the fnOS Docker application layout. It includes an installation wizard,
+Docker project, desktop entry and lifecycle scripts. App Center owns this mode,
+so it does not use WatchCow and must not be deployed alongside the manual
+Compose project.
+
+No prebuilt `.fpk` is currently published. Install the official `fnpack` 1.2.3
+tool and build the package from the repository root:
 
 ```bash
-docker inspect --format '{{.State.Health.Status}}' 1panel-v2
-docker exec 1panel-v2 1panel version
-docker exec 1panel-v2 1pctl user-info
-docker exec 1panel-v2 docker version
-docker compose logs -f 1panel
+fnpack build --directory packaging/fnos/onepanel-v2
 ```
 
-## Upgrade
+Use the local or manual installation entry in fnOS App Center to upload the
+generated `onepanel-v2.fpk`, then choose the administrator username and password
+in the installation wizard. The package fixes the service port at `18080` and
+the security entrance at `panelv2`.
+
+The native package stores data under fnOS-managed `TRIM_PKGVAR`, not the manual
+Compose data path. It passes package-build and static validation but has not
+completed full lifecycle validation on a real fnOS device, so it remains
+experimental. See [Native fnOS application](docs/FNOS_APP.md) for details.
+
+## Upgrade and uninstall
+
+### Upgrade the Compose deployment
 
 Back up the complete `PANEL_DATA_DIR`, then update `IMAGE_TAG` in `.env`:
 
@@ -179,8 +168,44 @@ Use immutable revision tags such as `v2.2.3-r2`. Do not use 1Panel's in-panel
 self-updater; the image owns the binary version while `PANEL_DATA_DIR` owns the
 state.
 
-Changing `PANEL_PASSWORD` after the first successful boot does not reset the
-existing administrator password. Keep `.env` readable only by its owner.
+After the first successful boot, the existing database owns
+`PANEL_ENTRANCE`, `PANEL_USERNAME` and `PANEL_PASSWORD`. Change them in 1Panel
+first, then synchronize `.env` and recreate the container so the WatchCow entry
+remains accurate.
+
+### Upgrade the native application
+
+Back up the application data, update the image tag and `manifest` version in
+the package source, rebuild the `.fpk`, and upgrade it through fnOS App Center.
+Native package upgrades have not yet completed on-device validation, so retain
+the previous package and data backup for rollback.
+
+### Uninstall
+
+For Compose, this command removes the container and Compose-owned resources but
+retains `PANEL_DATA_DIR`:
+
+```bash
+docker compose down
+```
+
+Remove the Compose directory and `.env` only after they are no longer needed.
+Delete the exact `PANEL_DATA_DIR` only after making a backup and deciding that
+the persistent data is no longer required.
+
+Uninstall the native `.fpk` from fnOS App Center. Data retention during native
+package removal has not yet been verified, so back up the fnOS-managed
+application data before uninstalling it.
+
+## Useful commands
+
+```bash
+docker inspect --format '{{.State.Health.Status}}' 1panel-v2
+docker exec 1panel-v2 1panel version
+docker exec 1panel-v2 1pctl user-info
+docker exec 1panel-v2 docker version
+docker compose logs -f 1panel
+```
 
 ## Docker Desktop validation
 
