@@ -23,7 +23,7 @@ TRIM_SERVICE_PORT      -> panel port
 ```
 
 It does not use WatchCow labels. The native package currently fixes the port at
-`18080` and the security entrance at `panelEntrance` so the manifest, desktop
+`18080` and the security entrance at `panelv2` so the manifest, desktop
 entry and container remain consistent. The installation wizard collects the
 administrator username and password.
 

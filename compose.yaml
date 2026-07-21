@@ -6,26 +6,14 @@ services:
     privileged: true
     network_mode: host
     pid: host
-    ipc: host
-    uts: host
-    env_file: ${PANEL_ENV_FILE:-.env}
+    env_file: .env
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${PANEL_DATA_DIR:?Set PANEL_DATA_DIR in .env}:${PANEL_DATA_DIR:?Set PANEL_DATA_DIR in .env}
-    stop_grace_period: 90s
-    ulimits:
-      nofile: 1048576
-      nproc: 1048576
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "5"
     labels:
       watchcow.enable: "true"
       watchcow.display_name: "1Panel 2"
-      watchcow.desc: "1Panel V2 running as a host-integrated container"
       watchcow.service_port: "${PANEL_PORT:-18080}"
-      watchcow.path: "/${PANEL_ENTRANCE:-panelEntrance}"
+      watchcow.path: "/${PANEL_ENTRANCE:-panelv2}"
       watchcow.icon: "http://127.0.0.1:${PANEL_PORT:-18080}/public/favicon.png"
       watchcow.all_users: "false"

@@ -4,6 +4,18 @@ set -Eeuo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${repo_dir}"
 
+temporary_compose_env=false
+fnos_validation_dir=""
+cleanup() {
+    if [[ "${temporary_compose_env}" == "true" ]]; then
+        rm -f .env
+    fi
+    if [[ -n "${fnos_validation_dir}" ]]; then
+        rm -rf "${fnos_validation_dir}"
+    fi
+}
+trap cleanup EXIT
+
 for script in container/*.sh scripts/*.sh; do
     bash -n "${script}"
 done
@@ -18,9 +30,19 @@ grep -q 'org.opencontainers.image.source' Dockerfile
 grep -q 'watchcow.enable: "true"' compose.yaml
 dollar='$'
 grep -Fq "watchcow.icon: \"http://127.0.0.1:${dollar}{PANEL_PORT:-18080}/public/favicon.png\"" compose.yaml
-grep -Fq "env_file: ${dollar}{PANEL_ENV_FILE:-.env}" compose.yaml
+grep -Fq 'env_file: .env' compose.yaml
+grep -Fq "watchcow.path: \"/${dollar}{PANEL_ENTRANCE:-panelv2}\"" compose.yaml
 grep -q '/var/run/docker.sock' compose.yaml
 grep -q 'PANEL_DATA_DIR' compose.yaml
+if grep -Eq '^[[:space:]]+(ipc|uts): host$' compose.yaml; then
+    printf 'compose.yaml still shares an unnecessary host namespace\n' >&2
+    exit 1
+fi
+grep -qx 'PANEL_ENTRANCE=panelv2' .env.example
+grep -qx 'PANEL_USERNAME=panel' .env.example
+grep -qx 'PANEL_PASSWORD=panel_admin' .env.example
+grep -Fq 'PANEL_ENTRANCE=panelv2' Dockerfile
+grep -Fq 'PANEL_USERNAME=panel' Dockerfile
 grep -Fq 'host.docker.internal:host-gateway' README.md
 grep -Fq 'host.docker.internal:host-gateway' README.zh-CN.md
 if grep -q 'panel_password.txt' compose.yaml; then
@@ -34,14 +56,19 @@ grep -q '^appname=onepanel-v2$' packaging/fnos/onepanel-v2/manifest
 grep -q '"docker-project"' packaging/fnos/onepanel-v2/config/resource
 grep -Fq "${dollar}{TRIM_PKGVAR}/1panel" \
     packaging/fnos/onepanel-v2/app/docker/docker-compose.yaml
+grep -Fq 'PANEL_ENTRANCE: panelv2' \
+    packaging/fnos/onepanel-v2/app/docker/docker-compose.yaml
+grep -Fq '"url": "/panelv2"' packaging/fnos/onepanel-v2/app/ui/config
 
 if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-    PANEL_ENV_FILE=.env.example \
+    if [[ ! -e .env ]]; then
+        cp .env.example .env
+        temporary_compose_env=true
+    fi
     PANEL_DATA_DIR=/tmp/1panel-validation/1panel \
     docker compose --env-file .env.example config --quiet
 
     fnos_validation_dir="$(mktemp -d)"
-    trap 'rm -rf "${fnos_validation_dir}"' EXIT
     printf '%s\n' \
         "PANEL_USERNAME=validationAdmin" \
         "PANEL_PASSWORD=Validation_Pass_123" \

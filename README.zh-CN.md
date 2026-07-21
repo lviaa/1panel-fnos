@@ -46,14 +46,9 @@ Compose 目录中只包含两个文件：
 IMAGE_TAG=v2.2.3-r2
 
 PANEL_DATA_DIR=/path/to/docker/data/1panel
-PANEL_PORT=18080
-PANEL_ENTRANCE=changeThisEntrance
-PANEL_USERNAME=panelAdmin
-PANEL_PASSWORD=Replace_With_Strong_Pass_123
-
-PANEL_LANGUAGE=zh
-PANEL_EDITION=cn
-TZ=Asia/Shanghai
+PANEL_ENTRANCE=panelv2
+PANEL_USERNAME=panel
+PANEL_PASSWORD=panel_admin
 ```
 
 `PANEL_DATA_DIR` 必须是以 `/1panel` 结尾的绝对路径。镜像会自动推导 1Panel
@@ -104,7 +99,7 @@ docker compose logs --tail 200 1panel
 访问地址：
 
 ```text
-http://飞牛IP:18080/changeThisEntrance
+http://飞牛IP:18080/panelv2
 ```
 
 ## 网络说明
@@ -210,9 +205,9 @@ docker compose -f compose.yaml -f compose.local.yaml up -d
 | --- | --- | --- |
 | `PANEL_DATA_DIR` | `/opt/1panel` | 唯一持久化目录，必须以 `/1panel` 结尾 |
 | `PANEL_PORT` | `18080` | 面板端口 |
-| `PANEL_ENTRANCE` | `panelEntrance` | 首次初始化安全入口 |
-| `PANEL_USERNAME` | `panelAdmin` | 首次初始化管理员用户名 |
-| `PANEL_PASSWORD` | 无 | 首次初始化密码，必填 |
+| `PANEL_ENTRANCE` | `panelv2` | 首次初始化安全入口 |
+| `PANEL_USERNAME` | `panel` | 首次初始化管理员用户名 |
+| `PANEL_PASSWORD` | 无 | 首次初始化密码，示例 `.env` 使用 `panel_admin` |
 | `PANEL_LANGUAGE` | `zh` | 界面语言 |
 | `PANEL_EDITION` | `cn` | `cn` 或 `intl` 资源版本 |
 
