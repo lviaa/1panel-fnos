@@ -1,0 +1,9 @@
+.git
+.github
+.env
+secrets
+docs
+scripts
+README.md
+SECURITY.md
+THIRD_PARTY_NOTICES.md

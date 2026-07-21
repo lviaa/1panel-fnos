@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Validate repository files
+        run: bash ./scripts/validate.sh
+
+      - name: Lint shell scripts
+        run: |
+          docker run --rm \
+            --volume "$PWD:/mnt" \
+            --workdir /mnt \
+            koalaman/shellcheck-alpine@sha256:5921d946dac740cbeec2fb1c898747b6105e585130cc7f0602eec9a10f7ddb63 \
+            container/*.sh scripts/*.sh
+
+      - name: Lint Dockerfile
+        run: |
+          docker run --rm \
+            --volume "$PWD:/mnt" \
+            --workdir /mnt \
+            hadolint/hadolint@sha256:30a8fd2e785ab6176eed53f74769e04f125afb2f74a6c52aef7d463583b6d45e \
+            hadolint --ignore DL3008 Dockerfile
+
+      - name: Build amd64 test image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          load: true
+          platforms: linux/amd64
+          push: false
+          tags: 1panel-fnos:ci
+          build-args: |
+            PANEL_VERSION=v2.2.3
+            VCS_REF=${{ github.sha }}
+            BUILD_DATE=ci
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=ci-amd64
+          cache-to: type=gha,mode=max,scope=ci-amd64
+
+      - name: Validate image configuration
+        run: |
+          docker run --rm \
+            --entrypoint /usr/local/bin/1panel-container-entrypoint \
+            -e PANEL_ENTRANCE=ciEntrance \
+            -e PANEL_USERNAME=ciAdmin \
+            1panel-fnos:ci check-config
+
+      - name: Run smoke test
+        run: bash ./scripts/smoke-test.sh 1panel-fnos:ci
+
+  validate-arm64-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build arm64 image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false
+          build-args: |
+            PANEL_VERSION=v2.2.3
+            VCS_REF=${{ github.sha }}
+            BUILD_DATE=ci
+            SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=ci-arm64
+          cache-to: type=gha,mode=max,scope=ci-arm64

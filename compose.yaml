@@ -1,0 +1,71 @@
+name: 1panel-fnos
+
+services:
+  1panel:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env}/1panel-fnos:${IMAGE_TAG:-v2.2.3-r1}
+    container_name: 1panel-v2
+    hostname: ${PANEL_HOSTNAME:-fnos}
+    restart: unless-stopped
+
+    # 1Panel manages the host Docker daemon and inspects host processes/network.
+    privileged: true
+    network_mode: host
+    pid: host
+    ipc: host
+    uts: host
+
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      PANEL_INSTALL_DIR: ${PANEL_INSTALL_DIR:?Set PANEL_INSTALL_DIR in .env}
+      PANEL_PORT: ${PANEL_PORT:-18080}
+      PANEL_ENTRANCE: ${PANEL_ENTRANCE:-panelEntrance}
+      PANEL_USERNAME: ${PANEL_USERNAME:-panelAdmin}
+      PANEL_PASSWORD_FILE: /run/secrets/panel_password
+      PANEL_LANGUAGE: ${PANEL_LANGUAGE:-zh}
+      PANEL_EDITION: ${PANEL_EDITION:-cn}
+      PANEL_REQUIRE_DOCKER_SOCKET: "true"
+      PANEL_AGENT_SOCKET_TIMEOUT: ${PANEL_AGENT_SOCKET_TIMEOUT:-90}
+      PANEL_CORE_START_TIMEOUT: ${PANEL_CORE_START_TIMEOUT:-120}
+
+    secrets:
+      - panel_password
+
+    volumes:
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+
+      # The host and container paths must be identical. 1Panel passes these
+      # absolute paths to the host Docker daemon when installing applications.
+      - type: bind
+        source: ${PANEL_INSTALL_DIR:?Set PANEL_INSTALL_DIR in .env}
+        target: ${PANEL_INSTALL_DIR:?Set PANEL_INSTALL_DIR in .env}
+
+    stop_grace_period: 90s
+
+    ulimits:
+      nofile:
+        soft: 1048576
+        hard: 1048576
+      nproc: 1048576
+
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+    labels:
+      watchcow.enable: "true"
+      watchcow.appname: "watchcow.1panel-v2"
+      watchcow.display_name: "1Panel 2"
+      watchcow.desc: "1Panel V2 running as a host-integrated container"
+      watchcow.service_port: "${PANEL_PORT:-18080}"
+      watchcow.protocol: "http"
+      watchcow.path: "/${PANEL_ENTRANCE:-panelEntrance}"
+      watchcow.ui_type: "url"
+      watchcow.all_users: "false"
+
+secrets:
+  panel_password:
+    file: ./secrets/panel_password.txt
