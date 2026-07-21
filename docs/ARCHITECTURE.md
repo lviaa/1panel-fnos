@@ -36,13 +36,13 @@ fnOS / WatchCow or native .fpk entry
 The deployment exposes one path:
 
 ```text
-PANEL_DATA_DIR=/vol1/1000/docker/data/1panel
+PANEL_DATA_DIR=/path/to/docker/data/1panel
 ```
 
 The runtime derives:
 
 ```text
-PANEL_INSTALL_DIR=/vol1/1000/docker/data
+PANEL_INSTALL_DIR=/path/to/docker/data
 ```
 
 This matches the upstream layout, where persistent data lives at

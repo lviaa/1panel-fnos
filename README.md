@@ -23,9 +23,11 @@ fnOS Docker daemon through `/var/run/docker.sock`.
 
 ### 1. Create the Compose directory
 
+Replace `/path/to/docker` below with the absolute path you use on fnOS:
+
 ```bash
-mkdir -p /vol1/1000/docker/compose/1panel
-cd /vol1/1000/docker/compose/1panel
+mkdir -p /path/to/docker/compose/1panel
+cd /path/to/docker/compose/1panel
 
 curl -fsSLO https://raw.githubusercontent.com/lviaa/1panel-fnos/main/compose.yaml
 curl -fsSL https://raw.githubusercontent.com/lviaa/1panel-fnos/main/.env.example -o .env
@@ -35,7 +37,7 @@ chmod 600 .env
 The Compose directory contains only:
 
 ```text
-/vol1/1000/docker/compose/1panel/
+/path/to/docker/compose/1panel/
 ├── compose.yaml
 └── .env
 ```
@@ -46,7 +48,7 @@ The Compose directory contains only:
 GHCR_OWNER=lviaa
 IMAGE_TAG=v2.2.3-r2
 
-PANEL_DATA_DIR=/vol1/1000/docker/data/1panel
+PANEL_DATA_DIR=/path/to/docker/data/1panel
 PANEL_PORT=18080
 PANEL_ENTRANCE=changeThisEntrance
 PANEL_USERNAME=panelAdmin
@@ -64,13 +66,13 @@ only one path.
 ### 3. Create the data directory
 
 ```bash
-mkdir -p /vol1/1000/docker/data/1panel
+mkdir -p /path/to/docker/data/1panel
 ```
 
 All persistent state is created below that directory, for example:
 
 ```text
-/vol1/1000/docker/data/1panel/
+/path/to/docker/data/1panel/
 ├── db/
 ├── apps/
 ├── backup/
@@ -84,8 +86,8 @@ The deployment has one persistent directory bind plus the required Docker
 Socket bind:
 
 ```text
-/vol1/1000/docker/data/1panel -> same absolute path in the container
-/var/run/docker.sock          -> /var/run/docker.sock
+/path/to/docker/data/1panel -> same absolute path in the container
+/var/run/docker.sock        -> /var/run/docker.sock
 ```
 
 Path identity is required because 1Panel sends application bind-mount paths to

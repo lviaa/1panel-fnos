@@ -21,9 +21,11 @@ Agent，并通过 `/var/run/docker.sock` 管理飞牛 fnOS 已有的 Docker 服�
 
 ### 第一步：创建 Compose 目录
 
+先将下方的 `/path/to/docker` 替换为你在 fnOS 上实际使用的绝对路径：
+
 ```bash
-mkdir -p /vol1/1000/docker/compose/1panel
-cd /vol1/1000/docker/compose/1panel
+mkdir -p /path/to/docker/compose/1panel
+cd /path/to/docker/compose/1panel
 
 curl -fsSLO https://raw.githubusercontent.com/lviaa/1panel-fnos/main/compose.yaml
 curl -fsSL https://raw.githubusercontent.com/lviaa/1panel-fnos/main/.env.example -o .env
@@ -33,7 +35,7 @@ chmod 600 .env
 Compose 目录中只包含两个文件：
 
 ```text
-/vol1/1000/docker/compose/1panel/
+/path/to/docker/compose/1panel/
 ├── compose.yaml
 └── .env
 ```
@@ -44,7 +46,7 @@ Compose 目录中只包含两个文件：
 GHCR_OWNER=lviaa
 IMAGE_TAG=v2.2.3-r2
 
-PANEL_DATA_DIR=/vol1/1000/docker/data/1panel
+PANEL_DATA_DIR=/path/to/docker/data/1panel
 PANEL_PORT=18080
 PANEL_ENTRANCE=changeThisEntrance
 PANEL_USERNAME=panelAdmin
@@ -64,13 +66,13 @@ TZ=Asia/Shanghai
 ### 第三步：创建数据目录
 
 ```bash
-mkdir -p /vol1/1000/docker/data/1panel
+mkdir -p /path/to/docker/data/1panel
 ```
 
 所有持久化内容都会直接存放在该目录下：
 
 ```text
-/vol1/1000/docker/data/1panel/
+/path/to/docker/data/1panel/
 ├── db/
 ├── apps/
 ├── backup/
@@ -83,8 +85,8 @@ mkdir -p /vol1/1000/docker/data/1panel
 部署只有一个数据目录挂载，另外还有一个必要的 Docker Socket：
 
 ```text
-/vol1/1000/docker/data/1panel -> 容器内相同的绝对路径
-/var/run/docker.sock          -> /var/run/docker.sock
+/path/to/docker/data/1panel -> 容器内相同的绝对路径
+/var/run/docker.sock        -> /var/run/docker.sock
 ```
 
 宿主机和容器内的绝对路径必须一致，因为 1Panel 会把应用挂载路径交给宿主机
