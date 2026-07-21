@@ -9,16 +9,13 @@ services:
     privileged: true
     network_mode: host
     pid: host
-    ipc: host
-    uts: host
-
     env_file:
       - ${TRIM_PKGETC}/panel.env
 
     environment:
       PANEL_DATA_DIR: ${TRIM_PKGVAR}/1panel
       PANEL_PORT: ${TRIM_SERVICE_PORT}
-      PANEL_ENTRANCE: panelEntrance
+      PANEL_ENTRANCE: panelv2
       PANEL_LANGUAGE: zh
       PANEL_EDITION: cn
       PANEL_REQUIRE_DOCKER_SOCKET: "true"

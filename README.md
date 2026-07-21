@@ -48,14 +48,9 @@ The Compose directory contains only:
 IMAGE_TAG=v2.2.3-r2
 
 PANEL_DATA_DIR=/path/to/docker/data/1panel
-PANEL_PORT=18080
-PANEL_ENTRANCE=changeThisEntrance
-PANEL_USERNAME=panelAdmin
-PANEL_PASSWORD=Replace_With_Strong_Pass_123
-
-PANEL_LANGUAGE=zh
-PANEL_EDITION=cn
-TZ=Asia/Shanghai
+PANEL_ENTRANCE=panelv2
+PANEL_USERNAME=panel
+PANEL_PASSWORD=panel_admin
 ```
 
 `PANEL_DATA_DIR` must be an absolute path ending in `/1panel`. The entrypoint
@@ -105,7 +100,7 @@ docker compose logs --tail 200 1panel
 Open:
 
 ```text
-http://FNOS_IP:18080/changeThisEntrance
+http://FNOS_IP:18080/panelv2
 ```
 
 ## Network model
@@ -219,9 +214,9 @@ See [Publishing](docs/PUBLISHING.md) for the multi-architecture GHCR workflow.
 | --- | --- | --- |
 | `PANEL_DATA_DIR` | `/opt/1panel` | The single persistent directory; must end in `/1panel` |
 | `PANEL_PORT` | `18080` | Host-network panel port |
-| `PANEL_ENTRANCE` | `panelEntrance` | Initial security entrance |
-| `PANEL_USERNAME` | `panelAdmin` | Initial administrator name |
-| `PANEL_PASSWORD` | none | Initial password, required on first boot |
+| `PANEL_ENTRANCE` | `panelv2` | Initial security entrance |
+| `PANEL_USERNAME` | `panel` | Initial administrator name |
+| `PANEL_PASSWORD` | none | Initial password; the example `.env` uses `panel_admin` |
 | `PANEL_LANGUAGE` | `zh` | `zh`, `en`, `fa`, `pt-BR` or `ru` |
 | `PANEL_EDITION` | `cn` | `cn` or `intl` resource edition |
 | `PANEL_AGENT_SOCKET_TIMEOUT` | `90` | Agent startup timeout in seconds |
