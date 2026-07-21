@@ -16,8 +16,9 @@ grep -q 'sha256sum --check' Dockerfile
 grep -q 'HEALTHCHECK' Dockerfile
 grep -q 'org.opencontainers.image.source' Dockerfile
 grep -q 'watchcow.enable: "true"' compose.yaml
-grep -Fq 'watchcow.icon: "http://127.0.0.1:${PANEL_PORT:-18080}/public/favicon.png"' compose.yaml
-grep -Fq 'env_file: ${PANEL_ENV_FILE:-.env}' compose.yaml
+dollar='$'
+grep -Fq "watchcow.icon: \"http://127.0.0.1:${dollar}{PANEL_PORT:-18080}/public/favicon.png\"" compose.yaml
+grep -Fq "env_file: ${dollar}{PANEL_ENV_FILE:-.env}" compose.yaml
 grep -q '/var/run/docker.sock' compose.yaml
 grep -q 'PANEL_DATA_DIR' compose.yaml
 grep -Fq 'host.docker.internal:host-gateway' README.md
@@ -31,7 +32,6 @@ test -f packaging/fnos/onepanel-v2/ICON.PNG
 test -f packaging/fnos/onepanel-v2/ICON_256.PNG
 grep -q '^appname=onepanel-v2$' packaging/fnos/onepanel-v2/manifest
 grep -q '"docker-project"' packaging/fnos/onepanel-v2/config/resource
-dollar='$'
 grep -Fq "${dollar}{TRIM_PKGVAR}/1panel" \
     packaging/fnos/onepanel-v2/app/docker/docker-compose.yaml
 
