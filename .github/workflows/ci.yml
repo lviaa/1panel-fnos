@@ -29,8 +29,9 @@ jobs:
           docker run --rm \
             --volume "$PWD:/mnt" \
             --workdir /mnt \
+            --entrypoint sh \
             koalaman/shellcheck-alpine@sha256:5921d946dac740cbeec2fb1c898747b6105e585130cc7f0602eec9a10f7ddb63 \
-            container/*.sh scripts/*.sh
+            -c 'shellcheck container/*.sh scripts/*.sh'
 
       - name: Lint Dockerfile
         run: |
