@@ -1,2 +1,34 @@
 #!/bin/bash
+set -eu
+
+fail() {
+    printf '%s\n' "$1" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+}
+
+case "${wizard_data_action:-}" in
+    keep)
+        exit 0
+        ;;
+    delete)
+        pkgvar="${TRIM_PKGVAR:-}"
+        case "${pkgvar}" in
+            /*) ;;
+            *) fail "应用数据目录无效，已取消删除。" ;;
+        esac
+        case "${pkgvar}" in
+            /|*//*|*/../*|*/..|*/./*|*/.)
+                fail "应用数据目录不安全，已取消删除。"
+                ;;
+        esac
+
+        # Delete only the package-owned 1panel child, never TRIM_PKGVAR itself.
+        data_dir="${pkgvar%/}/1panel"
+        rm -rf -- "${data_dir}"
+        ;;
+    *)
+        fail "卸载数据选项无效，已取消删除。"
+        ;;
+esac
+
 exit 0

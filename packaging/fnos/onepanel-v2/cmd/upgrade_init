@@ -1,2 +1,14 @@
 #!/bin/bash
+set -eu
+
+fail() {
+    printf '%s\n' "$1" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+}
+
+[ -d "${TRIM_PKGVAR}/1panel" ] \
+    || fail "1Panel 数据目录缺失，无法安全升级。"
+[ -s "${TRIM_PKGETC}/panel.env" ] \
+    || fail "1Panel 初始化配置缺失，无法安全升级。"
+
 exit 0

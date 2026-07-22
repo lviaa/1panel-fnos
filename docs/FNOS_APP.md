@@ -12,7 +12,8 @@ labels. fnOS App Center does not own this deployment's lifecycle.
 
 `packaging/fnos/onepanel-v2` follows the official fnOS Docker application
 layout. Its manifest, Docker project resource, desktop entry, lifecycle status
-script and install wizard allow fnOS App Center to own the application.
+script, install wizard and uninstall wizard allow fnOS App Center to own the
+application. The package version matches its image revision: `2.2.3-r2`.
 
 The package uses fnOS-owned paths instead of hard-coded volume names:
 
@@ -25,7 +26,8 @@ TRIM_SERVICE_PORT      -> panel port
 It does not use WatchCow labels. The native package currently fixes the port at
 `18080` and the security entrance at `panelv2` so the manifest, desktop
 entry and container remain consistent. The installation wizard collects the
-administrator username and password.
+administrator username and password. Reinstalling with retained data does not
+reset credentials already stored in the 1Panel database.
 
 ## Build and install
 
@@ -64,21 +66,28 @@ docker ps --format '{{.Names}}\t{{.Ports}}' | grep 18080
 
 Do not use the 1Panel in-panel updater. The image referenced by `.fpk` owns the
 program version, while `TRIM_PKGVAR/1panel` owns persistent state.
+`upgrade_init` and `upgrade_callback` fail safely when the existing data or
+initialization configuration is missing, and restore the configuration file to
+mode `0600` after an upgrade.
 
 ## Uninstall
 
-Remove the native application through fnOS App Center. The package lifecycle
-scripts do not actively delete `TRIM_PKGVAR/1panel`, but fnOS handling of
-application data during removal still requires on-device verification. Back up
-the data first instead of relying on uninstall to retain it.
+Remove the native application through fnOS App Center. The uninstall wizard
+defaults to keeping `TRIM_PKGVAR/1panel`, so the data can be reused by a later
+installation. Selecting permanent deletion removes only that exact child after
+strict path validation; it does not remove the parent `TRIM_PKGVAR` directory.
+Back up the data first because the complete App Center uninstall flow still
+requires on-device verification.
 
 ## Validation boundary
 
-The package has passed local `fnpack build`, JSON, shell and Compose-rendering
-checks, but installation, desktop launch, stop/start, restart, upgrade and
-uninstall data retention have not all been verified on a real fnOS device.
+The package has passed local `fnpack build`, JSON, shell, lifecycle-hook and
+Compose-rendering checks, but installation, desktop launch, stop/start, restart,
+upgrade and uninstall have not all been verified on a real fnOS device.
 Treat it as experimental and prefer the root Compose deployment for production
-until that validation is complete.
+until that validation is complete. `os_min_version` is intentionally omitted
+until the oldest supported fnOS release has been established by on-device
+testing instead of assumption.
 
 See the official [Docker application example](https://developer.fnnas.com/docs/examples/docker/)
 and the [Chinese integration notes](FNOS_APP.zh-CN.md).

@@ -57,6 +57,7 @@ test -f README.zh-CN.md
 test -f packaging/fnos/onepanel-v2/ICON.PNG
 test -f packaging/fnos/onepanel-v2/ICON_256.PNG
 grep -q '^appname=onepanel-v2$' packaging/fnos/onepanel-v2/manifest
+test -f packaging/fnos/onepanel-v2/wizard/uninstall
 grep -q '"docker-project"' packaging/fnos/onepanel-v2/config/resource
 grep -Fq "${dollar}{TRIM_PKGVAR}/1panel" \
     packaging/fnos/onepanel-v2/app/docker/docker-compose.yaml
