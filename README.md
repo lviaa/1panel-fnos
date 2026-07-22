@@ -131,9 +131,10 @@ native fnOS application package.
 
 `packaging/fnos/onepanel-v2` contains an experimental `.fpk` source tree based
 on the fnOS Docker application layout. It includes an installation wizard,
-Docker project, desktop entry and lifecycle scripts. App Center owns this mode,
-so it does not use WatchCow and must not be deployed alongside the manual
-Compose project.
+Docker project, desktop entry, upgrade checks and an uninstall data-retention
+choice. App Center owns this mode, so it does not use WatchCow and must not be
+deployed alongside the manual Compose project. The package version and image
+revision are both `2.2.3-r2`.
 
 No prebuilt `.fpk` is currently published. Install the official `fnpack` 1.2.3
 tool and build the package from the repository root:
@@ -145,12 +146,15 @@ fnpack build --directory packaging/fnos/onepanel-v2
 Use the local or manual installation entry in fnOS App Center to upload the
 generated `onepanel-v2.fpk`, then choose the administrator username and password
 in the installation wizard. The package fixes the service port at `18080` and
-the security entrance at `panelv2`.
+the security entrance at `panelv2`. If retained data from an earlier
+installation is detected, the existing database credentials remain effective;
+the wizard does not reset them.
 
 The native package stores data under fnOS-managed `TRIM_PKGVAR`, not the manual
-Compose data path. It passes package-build and static validation but has not
-completed full lifecycle validation on a real fnOS device, so it remains
-experimental. See [Native fnOS application](docs/FNOS_APP.md) for details.
+Compose data path. It passes package-build, static and local lifecycle-hook
+validation but has not completed full lifecycle validation on a real fnOS
+device, so it remains experimental. See
+[Native fnOS application](docs/FNOS_APP.md) for details.
 
 ## Upgrade and uninstall
 
@@ -177,8 +181,10 @@ remains accurate.
 
 Back up the application data, update the image tag and `manifest` version in
 the package source, rebuild the `.fpk`, and upgrade it through fnOS App Center.
-Native package upgrades have not yet completed on-device validation, so retain
-the previous package and data backup for rollback.
+The upgrade hooks verify that the existing data directory and initialization
+configuration are present and preserve both. Native package upgrades have not
+yet completed on-device validation, so retain the previous package and data
+backup for rollback.
 
 ### Uninstall
 
@@ -193,9 +199,11 @@ Remove the Compose directory and `.env` only after they are no longer needed.
 Delete the exact `PANEL_DATA_DIR` only after making a backup and deciding that
 the persistent data is no longer required.
 
-Uninstall the native `.fpk` from fnOS App Center. Data retention during native
-package removal has not yet been verified, so back up the fnOS-managed
-application data before uninstalling it.
+When uninstalling the native `.fpk`, App Center asks whether to keep or
+permanently delete `TRIM_PKGVAR/1panel`; keeping data is the default. The delete
+hook rejects unsafe paths and removes only that package-owned child directory.
+Back up the data first because the complete App Center removal flow still
+requires on-device validation.
 
 ## Useful commands
 

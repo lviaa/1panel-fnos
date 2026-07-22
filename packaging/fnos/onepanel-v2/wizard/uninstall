@@ -1,0 +1,33 @@
+[
+  {
+    "stepTitle": "确认卸载 1Panel V2",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "请选择如何处理 1Panel 数据。保留后可在重新安装时继续使用；删除将永久移除全部面板配置和应用数据，且无法恢复。卸载前请先备份。"
+      },
+      {
+        "type": "radio",
+        "field": "wizard_data_action",
+        "label": "应用数据",
+        "initValue": "keep",
+        "options": [
+          {
+            "label": "保留数据（推荐）",
+            "value": "keep"
+          },
+          {
+            "label": "永久删除数据",
+            "value": "delete"
+          }
+        ],
+        "rules": [
+          {
+            "required": true,
+            "message": "请选择如何处理应用数据"
+          }
+        ]
+      }
+    ]
+  }
+]

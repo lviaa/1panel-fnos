@@ -1,2 +1,10 @@
 #!/bin/bash
+set -eu
+
+if [ ! -d "${TRIM_PKGVAR}/1panel" ] || [ ! -s "${TRIM_PKGETC}/panel.env" ]; then
+    printf '%s\n' "升级后的 1Panel 数据或配置缺失。" > "${TRIM_TEMP_LOGFILE}"
+    exit 1
+fi
+
+chmod 0600 "${TRIM_PKGETC}/panel.env"
 exit 0
